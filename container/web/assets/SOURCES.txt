@@ -1,0 +1,6 @@
+wireguard.png: https://www.wireguard.com/img/icons/favicon-256.png
+xray.svg: https://xtls.github.io/logo-light.svg
+hysteria.svg: https://raw.githubusercontent.com/HyNetworks/hysteria/master/logo.svg
+shadowsocks.webp: https://github.com/shadowsocks/shadowsocks-android/blob/master/core/src/main/res/mipmap-xxxhdpi/ic_launcher.webp
+l2tp.png: User L2TP Classic Android project, existing L2TP-icon.png.
+Logos identify the corresponding projects.

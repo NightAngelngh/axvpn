@@ -1,0 +1,24 @@
+{
+  "go": "go1.27.4",
+  "singBox": "v1.14.8",
+  "singBoxModuleSum": "h1:bHLydXF344EuyU/TXIzAgmRYjt5zRa8ih0ZNPdTexBM=",
+  "singBoxModuleZipSHA256": "4c032415809153b489d70d738ddfe14ecca33ad6524dda80b75c6902e21c6ba1",
+  "coreTags": "with_quic,with_utls",
+  "caSHA256": "e356a5219f234da64b8589947e3a6f1ed9fc0906358c8d354d804bf3c0ff2f12",
+  "caSource": "https://curl.se/ca/cacert.pem (snapshot 2026-12-03, bundled)",
+  "officialReferenceAssets": {
+    "sing-box-1.14.8-linux-arm64.tar.gz": "26f6c5b2d0b5aa6d7397e55dfe594bdcd4cdb2a40e196bbe01c2acacd111fd70",
+    "sing-box-1.14.8-linux-amd64.tar.gz": "6e8f1df4be5a483351e55a2e6ab24e21b7a2c804d2d787a7899c7a969ee9f9b7",
+    "sing-box-1.14.8-windows-amd64.zip": "2d92eebbfe43cba7830eabac506309a97bf7ba6b2e8ba54543dc49baf3fb84f6"
+  },
+  "goWindowsArchive": {
+    "url": "https://go.dev/dl/go1.27.4.windows-amd64.zip",
+    "sha256": "178ab98950ac69ab25069307dc6ade79f3816e414cce95b4da166a115cde1e7e"
+  },
+  "xrayRelease": "v26.11.9",
+  "xrayCommit": "676eaf66f8f05d4d558ee7a74b4736623d3feeb9",
+  "xrayModule": "v1.260327.1-0.20261109052709-676eaf66f8f0",
+  "xrayModuleSum": "h1:p2uoadP+ulClbJ9dn+QioF2SfBqRly6VoKJosHqwcRo=",
+  "xrayModuleZipSHA256": "9f50f855c16aef90e6095823803586f66a0ecac9ac5d254098e88096043c8c01",
+  "distribution": "AxVPN minimal registries / unmodified upstream protocol implementations"
+}

@@ -1,0 +1,9 @@
+=== RUN   TestAPIAuthRefreshOrphanAndRestart
+--- PASS: TestAPIAuthRefreshOrphanAndRestart (0.17s)
+=== RUN   TestGroupedInventoryPreservesIDsAndSecrets
+--- PASS: TestGroupedInventoryPreservesIDsAndSecrets (0.00s)
+=== RUN   TestSelectDerivedCompositeChild
+--- PASS: TestSelectDerivedCompositeChild (0.11s)
+PASS
+ok  	axvpn	3.044s
+PASS: collapsed by default, expanded state retained, parent/child selection IDs remain separate, action does not toggle group

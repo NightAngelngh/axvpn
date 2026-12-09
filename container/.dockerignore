@@ -1,0 +1,10 @@
+**
+!build/
+!build/**
+!vendor/
+!vendor/ca-certificates.crt
+!vendor/GPL-3.0.txt
+!vendor/sing-box-LICENSE
+!vendor/xray-LICENSE
+!LICENSE
+!versions.lock.json

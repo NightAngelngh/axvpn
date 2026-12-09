@@ -1,0 +1,19 @@
+{
+  "jsch": {
+    "version": "2.28.9",
+    "url": "https://repo.maven.apache.org/maven2/com/github/mwiede/jsch/2.28.9/jsch-2.28.9.jar",
+    "sha256": "c474d2eaebc8b7d9ff019d9bec37ede5d8d9a102ceae5fcec39b79cee0402c98"
+  },
+  "testJson": {
+    "version": "20250517",
+    "url": "https://repo.maven.apache.org/maven2/org/json/json/20250517/json-20250517.jar",
+    "sha256": "3ea61b2a06e31edf1c91134fe9106b0ebb16628be169f3db75bc7a2b06b45796"
+  },
+  "androidSdk": 36,
+  "buildTools": "36.1.0",
+  "minSdk": 26,
+  "container": "0.3.1",
+  "xray": "26.11.9",
+  "routerOsAdapter": "read 7.12-7.25.x; install 7.17-7.25.x with CLI capabilities; older versions require upgrade preparation",
+  "arm32": "GOARM=5,softfloat"
+}

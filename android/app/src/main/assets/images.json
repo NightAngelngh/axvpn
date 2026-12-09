@@ -1,0 +1,33 @@
+{
+  "version": "0.3.1",
+  "clean": true,
+  "armv5": {
+    "tarSHA256": "4c8df36bd8c80d11652bf9decbffd6b00bef3d3136edd76433e16236fea846f7",
+    "gzipSHA256": "5276c6fee1855fea8a432f9c1cb4174cc8f978af430d354ee7b1e410d2fe5da6",
+    "xraySHA256": "8d57f3b07b415ba07f3998761c57ccb7ada77b9be16e6c55668045cbc7511a2a",
+    "imageId": "ffa298f74b0127b3f86ea7c0b8d777951bde98edf52a23cdc2586788270b9f4a",
+    "tarBytes": 62848000,
+    "gzipBytes": 24410670,
+    "payloadBytes": 62831807,
+    "goarm": "5,softfloat",
+    "variant": "v5"
+  },
+  "arm64": {
+    "tarSHA256": "5df7ce1ea5f890a63d8042e3a222e6e3d5a3ed5663f4dee0fee5e8707ac2e909",
+    "gzipSHA256": "0062a4a5a2a8a25044274d445406d728845746fe0bcedee6fc4372716bd6723c",
+    "xraySHA256": "5f8342ef5ed7d950944dc66e40fe45d87ad7e7e7ce5f51871312c06b0d74061b",
+    "imageId": "de3416f88872db22d526dfd86ac7e5e8fe1567e668afc4c121a7607246fa9c28",
+    "tarBytes": 61012992,
+    "gzipBytes": 23245612,
+    "payloadBytes": 60996799
+  },
+  "amd64": {
+    "tarSHA256": "4054d00f5662e43e1a923f1b2dcb14d3037b4989d7599ba104e737f2c385cde3",
+    "gzipSHA256": "ea29e220582d7fc7032578ffcee0243dce80b226e29a57abc31ef98a235ce023",
+    "xraySHA256": "1104c69cf44d3770c759f93d491686c3dd325eaa07045281f693f272dde39a0a",
+    "imageId": "34391d2d0eccba93bfefacea1f5daf4affd1ecf723323b630951594429ac8539",
+    "tarBytes": 65764352,
+    "gzipBytes": 25755144,
+    "payloadBytes": 65748159
+  }
+}

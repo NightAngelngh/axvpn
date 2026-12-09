@@ -1,0 +1,50 @@
+=== RUN   TestAPIAuthRefreshOrphanAndRestart
+--- PASS: TestAPIAuthRefreshOrphanAndRestart (0.16s)
+=== RUN   TestNativeGeneratedConfigurations
+=== RUN   TestNativeGeneratedConfigurations/vless-Germany
+=== RUN   TestNativeGeneratedConfigurations/vless-WS
+=== RUN   TestNativeGeneratedConfigurations/hysteria2-HY2
+=== RUN   TestNativeGeneratedConfigurations/shadowsocks-SS
+=== RUN   TestNativeGeneratedConfigurations/trojan-Trojan
+=== RUN   TestNativeGeneratedConfigurations/tuic-TUIC
+=== RUN   TestNativeGeneratedConfigurations/vmess-VMess_WS
+--- PASS: TestNativeGeneratedConfigurations (1.39s)
+    --- PASS: TestNativeGeneratedConfigurations/vless-Germany (0.19s)
+    --- PASS: TestNativeGeneratedConfigurations/vless-WS (0.19s)
+    --- PASS: TestNativeGeneratedConfigurations/hysteria2-HY2 (0.17s)
+    --- PASS: TestNativeGeneratedConfigurations/shadowsocks-SS (0.17s)
+    --- PASS: TestNativeGeneratedConfigurations/trojan-Trojan (0.16s)
+    --- PASS: TestNativeGeneratedConfigurations/tuic-TUIC (0.17s)
+    --- PASS: TestNativeGeneratedConfigurations/vmess-VMess_WS (0.17s)
+=== RUN   TestNativeHTTPSProbeAndSwitch
+    core_integration_test.go:92: HTTPS through SS: 321 ms; TCP separately: 0 ms; activation committed
+--- PASS: TestNativeHTTPSProbeAndSwitch (6.30s)
+=== RUN   TestNativeHysteria2TCPUDP
+    hysteria_integration_test.go:72: Real Hysteria2 + Salamander + verified TLS: TCP and UDP succeeded
+--- PASS: TestNativeHysteria2TCPUDP (2.76s)
+=== RUN   TestPrivateSubscriptionDiagnostic
+    panel_test.go:15: optional local private subscription
+--- SKIP: TestPrivateSubscriptionDiagnostic (0.00s)
+=== RUN   TestPasswordChangeAndPersistence
+--- PASS: TestPasswordChangeAndPersistence (0.65s)
+=== RUN   TestTrafficParsing
+--- PASS: TestTrafficParsing (0.00s)
+=== RUN   TestDirectDefaultAndInterruptedWrite
+--- PASS: TestDirectDefaultAndInterruptedWrite (0.17s)
+=== RUN   TestCompositeAndDuplicateNames
+--- PASS: TestCompositeAndDuplicateNames (0.00s)
+=== RUN   TestImportIdentityAndDuplicates
+--- PASS: TestImportIdentityAndDuplicates (0.00s)
+=== RUN   TestUntrustedAndUnsupported
+--- PASS: TestUntrustedAndUnsupported (0.00s)
+=== RUN   TestProviderRoutesNotImported
+--- PASS: TestProviderRoutesNotImported (0.00s)
+=== RUN   TestEncryptedStoreRestart
+--- PASS: TestEncryptedStoreRestart (0.26s)
+=== RUN   TestSwitchRollbackAndCommit
+--- PASS: TestSwitchRollbackAndCommit (0.00s)
+=== RUN   TestPublicAddressFiltering
+--- PASS: TestPublicAddressFiltering (0.00s)
+PASS
+ok  	axvpn	14.049s
+?   	axvpn/scripts	[no test files]

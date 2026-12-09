@@ -1,0 +1,11 @@
+**/build/
+**/dist/
+**/work/
+**/__pycache__/
+*.pyc
+*.jks
+*.keystore
+*.apk
+*.idsig
+android/app/src/main/assets/images/
+android/app/src/main/assets/axvpn-core-source.zip

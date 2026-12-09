@@ -1,0 +1,20 @@
+Final local checks, 2026-12-09
+
+arm64: payload=60996799 (58.17 MiB), docker tar=61012992 (58.19 MiB), gzip=23247207 (22.17 MiB), sha256=7c097e0c928a4318dbf74253433c785604f011fed1042a605e26c9b7fe450600
+amd64: payload=65748159 (62.70 MiB), docker tar=65764352 (62.72 MiB), gzip=25753461 (24.56 MiB), sha256=c80ca0a56be0a5dc9ccfba9de91606239018630177c66ab14148eea5386a80d4
+armv7: payload=62700735 (59.80 MiB), docker tar=62716928 (59.81 MiB), gzip=24340737 (23.21 MiB), sha256=cb1de103df334e82c3649869b5d3546ed744818ccf0b04f2e6a213bb7990f9cc
+
+Unit/API and native protocol tests: local-test-results-0.3.0.txt
+Go vet ./...: passed
+node --check web/app.js: passed
+node tests/web_test.cjs: passed
+Running panel smoke test: login, sanitized import, asynchronous direct selection, live-channel health, saved failure policy, password change: passed
+Actual process stopped (HTTP listener unavailable), new process restarted with the same /data: password, source, direct selection and policy retained
+Synthetic fault injection: post-rename fsync failure, invalid primary/backup, missing key, stalled CONNECT, candidate queue cancellation, dual target failures, all failure policies, verified rollback: passed
+
+Inventory projection microbenchmark (500 records, Windows AMD64): uncached 800335 ns/op, 595525 B/op, 1541 allocs/op; cached 95418 ns/op, 106496 B/op, 1 alloc/op
+Performance is a local metadata projection comparison, not VPN throughput or hAP RAM/CPU measurement
+
+Source text scan: 58 files checked; only synthetic fixture UUID; no personal subscription URL
+Source bundle excludes /data, master.key, state.enc, work files, build binaries and image archives
+No RouterOS changes or deployment; no physical power-loss, hAP TUN/throughput/RAM, Linux runtime or race-detector test for this version
