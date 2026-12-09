@@ -64,7 +64,7 @@ if(-not(Test-Path -LiteralPath $KeyStore)){
  if($LASTEXITCODE){throw 'Local signing key creation failed'}
 }
 New-Item -ItemType Directory -Force -Path (Join-Path $root 'dist')|Out-Null
-$apk=Join-Path $root 'dist/AxVPN-Master-0.1.5.apk'
+$apk=Join-Path $root 'dist/AxVPN-Master-0.1.6.apk'
 & $java -jar (Join-Path $bt 'lib/apksigner.jar') sign --ks $KeyStore --ks-key-alias $KeyAlias --ks-pass ("pass:"+$StorePassword) --key-pass ("pass:"+$StorePassword) --out $apk (Join-Path $Work 'aligned.apk')
 if($LASTEXITCODE){throw 'APK signing failed'}
 & $java -jar (Join-Path $bt 'lib/apksigner.jar') verify --verbose $apk

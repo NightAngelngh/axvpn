@@ -14,7 +14,7 @@ public final class ImageStore {
  public File tar(String arch,Remote.Progress progress)throws Exception{return extractTarFromApk(new File(context.getApplicationInfo().sourceDir),context.getCacheDir(),spec(arch),arch,progress);}
  static InputStream openApkAsset(File apk,String name)throws Exception{if(name.contains("..")||name.startsWith("/"))throw new IOException("Неверный путь ресурса");final java.util.zip.ZipFile zip=new java.util.zip.ZipFile(apk);java.util.zip.ZipEntry entry=zip.getEntry("assets/"+name);if(entry==null){zip.close();throw new IOException("В установленном APK отсутствует ресурс "+name+". Установите полную сборку приложения поверх текущей");}try{return new FilterInputStream(zip.getInputStream(entry)){@Override public void close()throws IOException{try{super.close();}finally{zip.close();}}};}catch(Exception e){zip.close();throw e;}}
  public static File extractTarFromApk(File apk,File cache,JSONObject spec,String arch,Remote.Progress progress)throws Exception{
-  if(!java.util.Arrays.asList("armv5","arm64","amd64").contains(arch))throw new IOException("Нет образа для "+arch);File target=new File(cache,"axvpn-0.3.1-"+arch+".tar");
+  if(!java.util.Arrays.asList("armv5","arm64","amd64").contains(arch))throw new IOException("Нет образа для "+arch);File target=new File(cache,"axvpn-0.3.2-"+arch+".tar");
   progress.update("Проверка кэша образа "+arch);if(target.exists()&&Util.sha(target).equals(spec.getString("tarSHA256"))){progress.update("Образ "+arch+" готов в кэше");return target;}
   if(cache.getUsableSpace()<180L*1024*1024)throw new IOException("На телефоне нужно не менее180МиБ свободного места");File gz=new File(cache,"image-"+arch+".gz.new"),tmp=new File(target.getPath()+".new");
   try{

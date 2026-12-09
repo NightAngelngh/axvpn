@@ -12,7 +12,7 @@
   "androidSdk": 36,
   "buildTools": "36.1.0",
   "minSdk": 26,
-  "container": "0.3.1",
+  "container": "0.3.2",
   "xray": "26.11.9",
   "routerOsAdapter": "read 7.12-7.25.x; install 7.17-7.25.x with CLI capabilities; older versions require upgrade preparation",
   "arm32": "GOARM=5,softfloat"

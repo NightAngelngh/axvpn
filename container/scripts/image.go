@@ -83,11 +83,11 @@ func main() {
 	if arch == "armv7" || arch == "armv5" {
 		imageArch = "arm"
 	}
-	config := map[string]any{"architecture": imageArch, "os": "linux", "created": "2026-12-09T00:00:00Z", "config": map[string]any{"Entrypoint": []string{"/bin/axvpn"}, "WorkingDir": "/", "User": "0:0", "Env": []string{"PATH=/bin", "SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt", "AXVPN_RUNTIME=/run/axvpn", "AXVPN_DATA=/data"}, "ExposedPorts": map[string]any{"7070/tcp": map[string]any{}}, "Labels": map[string]string{"org.opencontainers.image.title": "AxVPN", "org.opencontainers.image.version": "0.3.1", "org.opencontainers.image.licenses": "GPL-3.0-or-later AND MPL-2.0"}}, "rootfs": map[string]any{"type": "layers", "diff_ids": []string{"sha256:" + ld}}, "history": []any{map[string]any{"created": "2026-12-09T00:00:00Z", "created_by": "AxVPN scratch image builder"}}}
+	config := map[string]any{"architecture": imageArch, "os": "linux", "created": "2026-12-09T00:00:00Z", "config": map[string]any{"Entrypoint": []string{"/bin/axvpn"}, "WorkingDir": "/", "User": "0:0", "Env": []string{"PATH=/bin", "SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt", "AXVPN_RUNTIME=/run/axvpn", "AXVPN_DATA=/data"}, "ExposedPorts": map[string]any{"7070/tcp": map[string]any{}}, "Labels": map[string]string{"org.opencontainers.image.title": "AxVPN", "org.opencontainers.image.version": "0.3.2", "org.opencontainers.image.licenses": "GPL-3.0-or-later AND MPL-2.0"}}, "rootfs": map[string]any{"type": "layers", "diff_ids": []string{"sha256:" + ld}}, "history": []any{map[string]any{"created": "2026-12-09T00:00:00Z", "created_by": "AxVPN scratch image builder"}}}
 	if arch == "armv5" { config["variant"] = "v5" }; if arch == "armv7" { config["variant"] = "v7" }; cb, e := json.Marshal(config)
 	check(e)
 	cn := digest(cb) + ".json"
-	manifest, _ := json.Marshal([]any{map[string]any{"Config": cn, "RepoTags": []string{"axvpn:0.3.1-" + arch}, "Layers": []string{"layer.tar"}}})
+	manifest, _ := json.Marshal([]any{map[string]any{"Config": cn, "RepoTags": []string{"axvpn:0.3.2-" + arch}, "Layers": []string{"layer.tar"}}})
 	f, e = os.Create(out)
 	check(e)
 	tw = tar.NewWriter(f)

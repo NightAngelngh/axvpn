@@ -37,7 +37,7 @@ foreach ($target in $Architectures) {
   & $Go -C (Join-Path $projectRoot 'cores/xray') build -mod=readonly -trimpath -ldflags '-s -w -buildid=' -o (Join-Path $buildDir 'xray') .
   if ($LASTEXITCODE -ne 0) { throw 'Xray build failed' }
   $env:GOOS = $hostOS; $env:GOARCH = $hostArch
-  $imagePath = Join-Path $projectRoot "dist/axvpn-0.3.1-$target.tar"
+  $imagePath = Join-Path $projectRoot "dist/axvpn-0.3.2-$target.tar"
   & $Go run (Join-Path $PSScriptRoot 'image.go') $target $projectRoot $imagePath
   if ($LASTEXITCODE -ne 0) { throw 'Image build failed' }
 }

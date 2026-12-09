@@ -482,7 +482,7 @@ func main() {
 		return
 	}
 	if len(os.Args) > 1 && os.Args[1] == "version" {
-		fmt.Println("AxVPN 0.3.1 / sing-box 1.14.8 / Xray 26.11.9")
+		fmt.Println("AxVPN 0.3.2 / sing-box 1.14.8 / Xray 26.11.9")
 		return
 	}
 	dir := env("AXVPN_DATA", "/data")

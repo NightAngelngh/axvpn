@@ -18,7 +18,7 @@ for arch in ('arm64','amd64','armv5'):
      assert not (name.startswith('data/') or name.endswith(('.db','.sqlite','.key','.pem'))),arch+' runtime state'
      if name=='bin/xray':assert hashlib.sha256(fs.extractfile(item).read()).hexdigest()==spec['xraySHA256']
  print('PASS clean image',arch)
-apk=root/'dist/AxVPN-Master-0.1.5.apk'
+apk=root/'dist/AxVPN-Master-0.1.6.apk'
 with zipfile.ZipFile(apk) as z:
  for entry in z.infolist():assert '\\' not in entry.orig_filename,entry.orig_filename
  for name in z.namelist():assert not name.endswith(('.jks','.keystore','.pyc')) and 'request.json' not in name and 'shared_prefs/' not in name,name

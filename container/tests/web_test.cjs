@@ -33,6 +33,9 @@ async function flush(){await new Promise(setImmediate)}
  const expanded=group.children[3];expanded.open=true;expanded.ontoggle();const choose=expanded.children[0].children.at(-1).children.at(-1);await choose.onclick({stopPropagation(){},preventDefault(){}});assert.equal(JSON.parse(requests.filter(r=>r.url==='/api/select').at(-1).options.body).id,'auto');
  response.sources[0].profiles[0]={...p('hy2'),protocol:'hysteria2',health:{ok:false,tcpOk:false,error:'TLS/QUIC'}};await vm.runInContext('refresh()',context);
  const healthText=group.children[1].querySelector('.health').children.map(n=>n.textContent).join(' ');assert(healthText.includes('UDP/QUIC'));assert(!healthText.includes('TCP недоступен'));
+ response.sources[0].profiles[0]={...p('ipv6-only'),health:{ok:false,code:'ipv6_unavailable',tcpOk:false,error:'Нет IPv6: отсутствует маршрут'}};await vm.runInContext('refresh()',context);
+ assert.equal(group.children[1].querySelector('.health').children[0].textContent,'Нет IPv6');assert(!group.children[1].querySelector('.health').children.some(n=>n.textContent==='TCP недоступен'));
+ response.sources[0].profiles[0].health={ok:false,tcpOk:false,error:'Тайм-аут'};await vm.runInContext('refresh()',context);assert.equal(group.children[1].querySelector('.health').children[0].textContent,'HTTPS не прошёл','ordinary timeout mislabeled as missing IPv6');
  document.hidden=true;await flush();const count=requests.length;for(const f of intervals)f();await flush();assert.equal(requests.length,count,'hidden page kept polling');
  console.log('PASS: keyed DOM keeps untouched rows and disclosure; explicit direct fallback; cancel keeps selection available; auto selection ID; two themes; hidden polling paused');
 })().catch(e=>{console.error(e);process.exitCode=1});

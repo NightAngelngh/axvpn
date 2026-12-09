@@ -26,6 +26,7 @@ type Health struct {
 	TCPms      int64  `json:"tcpMs,omitempty"`
 	TCPok      bool   `json:"tcpOk"`
 	TCPmeaning string `json:"tcpMeaning"`
+	Code       string `json:"code,omitempty"`
 	Error      string `json:"error,omitempty"`
 	Checked    string `json:"checked"`
 	Target     string `json:"target,omitempty"`
@@ -341,6 +342,14 @@ func (e *Engine) ProbeContext(parent context.Context, p Profile) Health {
 	}
 	if e.probeHook != nil {
 		return e.probeHook(ctx, p)
+	}
+	// Composite exits can still use another member; do not classify the whole
+	// group from the first server's display address.
+	if len(p.Members) == 0 && len(obj(obj(p.Out, "config"), "balance")) == 0 && missingIPv6Route(ctx, p.Host) {
+		h.Code = "ipv6_unavailable"
+		h.Error = "Нет IPv6: у сервера только IPv6-адреса, а у контейнера нет доступного IPv6-маршрута"
+		h.TCPmeaning = "Соединение не проверялось: сначала нужен IPv6-доступ контейнера"
+		return h
 	}
 	if !usesQUIC {
 		t := time.Now()
