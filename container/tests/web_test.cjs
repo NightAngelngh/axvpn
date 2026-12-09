@@ -15,11 +15,11 @@ class N{
  querySelector(selector){return this.querySelectorAll(selector)[0]||null}
  focus(){document.activeElement=this}
 }
-const nodes=new Map(),intervals=[],listeners={},requests=[],store={};
+const nodes=new Map(),intervals=[],listeners={},requests=[],store={},timers=new Map();let timerID=0;
 const document={createElement:t=>new N(t),querySelector:s=>{if(!nodes.has(s))nodes.set(s,new N('div'));return nodes.get(s)},documentElement:{dataset:{}},activeElement:null,hidden:false,addEventListener:(k,v)=>listeners[k]=v};
 const p=(id)=>({id,name:'Сервер '+id,protocol:'vless',host:'example.org',port:443,supported:true});
 let response={sources:[{id:'source',name:'Демо',updated:'2026-12-09',profiles:[p('one'),p('two'),{...p('auto'),members:[p('child')]}]}],active:null,running:true,busy:false,checking:false,actualExit:'direct',failureMode:'block',channel:{state:'healthy'},csrf:'csrf',healthTarget:'https://example.org/'};
-const context={document,localStorage:{getItem:k=>store[k]??null,setItem:(k,v)=>store[k]=v},setInterval:f=>intervals.push(f),setTimeout:()=>1,clearTimeout(){},confirm:()=>true,fetch:async(url,options)=>{requests.push({url,options});return {ok:true,status:200,json:async()=>url==='/api/state'?response:{ok:true}}}};
+const context={AbortController,document,localStorage:{getItem:k=>store[k]??null,setItem:(k,v)=>store[k]=v},setInterval:f=>intervals.push(f),setTimeout:(f,ms)=>{const id=++timerID;timers.set(id,{f,ms});return id},clearTimeout:id=>timers.delete(id),confirm:()=>true,fetch:async(url,options)=>{requests.push({url,options});return {ok:true,status:200,json:async()=>url==='/api/state'?response:{ok:true}}}};
 vm.createContext(context);vm.runInContext(fs.readFileSync(path.join(__dirname,'../web/app.js'),'utf8'),context);
 async function flush(){await new Promise(setImmediate)}
 (async()=>{
@@ -36,6 +36,9 @@ async function flush(){await new Promise(setImmediate)}
  response.sources[0].profiles[0]={...p('ipv6-only'),health:{ok:false,code:'ipv6_unavailable',tcpOk:false,error:'Нет IPv6: отсутствует маршрут'}};await vm.runInContext('refresh()',context);
  assert.equal(group.children[1].querySelector('.health').children[0].textContent,'Нет IPv6');assert(!group.children[1].querySelector('.health').children.some(n=>n.textContent==='TCP недоступен'));
  response.sources[0].profiles[0].health={ok:false,tcpOk:false,error:'Тайм-аут'};await vm.runInContext('refresh()',context);assert.equal(group.children[1].querySelector('.health').children[0].textContent,'HTTPS не прошёл','ordinary timeout mislabeled as missing IPv6');
+ const originalFetch=context.fetch;context.fetch=(url,options)=>new Promise((resolve,reject)=>options.signal.addEventListener('abort',()=>reject(Error('aborted')),{once:true}));
+ const hungRefresh=vm.runInContext('refresh()',context);await flush();const pending=[...timers.values()].find(t=>t.ms===15000);assert(pending,'missing request deadline');pending.f();await hungRefresh;assert(nodes.get('#toast').textContent.includes('15 с'));
+ context.fetch=originalFetch;const beforeRetry=requests.length;await vm.runInContext('refresh()',context);assert.equal(requests.length,beforeRetry+1,'stalled request kept refresh locked');assert(![...timers.values()].some(t=>t.ms===15000),'request deadline was not cleared');
  document.hidden=true;await flush();const count=requests.length;for(const f of intervals)f();await flush();assert.equal(requests.length,count,'hidden page kept polling');
- console.log('PASS: keyed DOM keeps untouched rows and disclosure; explicit direct fallback; cancel keeps selection available; auto selection ID; two themes; hidden polling paused');
+ console.log('PASS: keyed DOM keeps untouched rows and disclosure; explicit direct fallback; cancel keeps selection available; auto selection ID; two themes; hidden polling paused; stalled refresh times out and recovers');
 })().catch(e=>{console.error(e);process.exitCode=1});

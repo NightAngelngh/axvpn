@@ -2,32 +2,32 @@
   "version": "0.3.2",
   "clean": true,
   "armv5": {
-    "tarSHA256": "4b1a6dc1f9d0e5ee2b9fa8ef0d579eebcb1684f2f82ecfefff0a41ad960399a7",
-    "gzipSHA256": "9d29b2efae84ad818491550676a5c63f289b0542abd8373430e848a06c24a6fa",
+    "tarSHA256": "f2f84bb71291b7802842aaf4c79cad3791f423f4a59fee16a941a4259e95e67f",
+    "gzipSHA256": "e4601014cf4dc09a4b1e84d3e28eec088597a3b9fa46297e1095fac59205373c",
     "xraySHA256": "8d57f3b07b415ba07f3998761c57ccb7ada77b9be16e6c55668045cbc7511a2a",
-    "imageId": "b66b410cc78475a00545e249a5db1ed6f464b53a06a20870b2c47c717808c902",
+    "imageId": "2c2c11d9df1fab8d0ea13ab5ffd7cac15bed3362c691f516f39ffff7a98fb25b",
     "tarBytes": 62913536,
-    "gzipBytes": 24412634,
+    "gzipBytes": 24412918,
     "payloadBytes": 62897343,
     "goarm": "5,softfloat",
     "variant": "v5"
   },
   "arm64": {
-    "tarSHA256": "b64c46f5f0ba900e0969c1e655e0761d10b6a22ca381b6aa687b308b64894e50",
-    "gzipSHA256": "a8f8f7cbb036a804041ec38768346f254eea02d1561d062a07640125e5cffd81",
+    "tarSHA256": "bd8d16f135cbcd54686d6e79cfeb090295376f11720bd6732819cbbaeea7123c",
+    "gzipSHA256": "1eda4da3e1e3069e1f312a107b1fbaaaaf8e2bde9159f7a6a6d1a7d90000fe7d",
     "xraySHA256": "5f8342ef5ed7d950944dc66e40fe45d87ad7e7e7ce5f51871312c06b0d74061b",
-    "imageId": "341f13cc256ca9a00dc2376d0d2e4a7f191f36d911a79072933431fea3019cfb",
+    "imageId": "0620d4fb8661faab24153836bb59c66d90e3940780bedbc47644ad18a1c779f6",
     "tarBytes": 61012992,
-    "gzipBytes": 23247514,
+    "gzipBytes": 23247517,
     "payloadBytes": 60996799
   },
   "amd64": {
-    "tarSHA256": "ddc9328203e2920eb24e0503894faaef0c9fff8f332aa6fbdd141e19f1900086",
-    "gzipSHA256": "38ce29011a370ea8b7a461988861b7abbeb53ab1876a3e830a5a5acd140bc1cb",
+    "tarSHA256": "ece01b9ca51686121010a791f95ead17ca892bf3f6eaa9e78cd6ae73bc4fcea2",
+    "gzipSHA256": "c8419126d54ef94834aecdcdf1076f88e83ec1a4d93efce40aae7718215ade81",
     "xraySHA256": "1104c69cf44d3770c759f93d491686c3dd325eaa07045281f693f272dde39a0a",
-    "imageId": "80dcc05d8682ed8b9a5289c32a471ea1c025699298522af0f265e3113d21126c",
-    "tarBytes": 65768448,
-    "gzipBytes": 25758087,
-    "payloadBytes": 65752255
+    "imageId": "ca0cd86e098706dfb7b9466e910eb0666b6d75e462e45638206f94c0c0e7a980",
+    "tarBytes": 65772544,
+    "gzipBytes": 25758254,
+    "payloadBytes": 65756351
   }
 }

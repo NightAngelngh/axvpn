@@ -11,4 +11,4 @@ foreach($arch in @('armv5','arm64','amd64')) {
 }
 $source=Join-Path $assets 'axvpn-core-source.zip'
 Invoke-WebRequest ($base+'/axvpn-source-0.3.2.zip') -OutFile $source
-if((Get-FileHash $source -Algorithm SHA256).Hash.ToLowerInvariant() -ne '23d1d1aa9e2a7db01ad23fb2f334d1014aef1419e680105efbf58699592baefb'){throw 'Source checksum mismatch'}
+if((Get-FileHash $source -Algorithm SHA256).Hash.ToLowerInvariant() -ne 'd5967987a84c02213133cc659424ccf0241826446890b047d957fb0600ead3ac'){throw 'Source checksum mismatch'}
