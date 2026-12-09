@@ -108,11 +108,11 @@ RouterOS иногда отклоняет заголовки github.com (`too big
 ```routeros
 {
     :local image "axvpn-0.3.2-arm64.tar.gz"
-    :local response [/tool/fetch url="https://api.github.com/repos/NightAngelngh/axvpn/releases/tags/v0.3.2" check-certificate=yes output=user as-value]
-    :local release [:deserialize from=json value=($response->"data")]
+    :local response [/tool/fetch url="https://api.github.com/repos/NightAngelngh/axvpn/releases/475233969/assets?per_page=100" check-certificate=yes output=user as-value]
+    :local assets [:deserialize from=json value=($response->"data")]
     :local assetUrl ""
     :local expected 0
-    :foreach asset in=($release->"assets") do={
+    :foreach asset in=$assets do={
         :if (($asset->"name") = $image) do={
             :set assetUrl ($asset->"url")
             :set expected ($asset->"size")
@@ -125,7 +125,7 @@ RouterOS иногда отклоняет заголовки github.com (`too big
 }
 ```
 
-JSON `:deserialize` доступен не во всех старых версиях. Альтернатива для них: скачайте образ на ПК из релиза, проверьте SHA256 и загрузите через WinBox/SFTP прямо в `axvpn-stage/`. TLS-проверку не отключать. Проверка длины в скрипте не заменяет SHA256; image-id ожидается из images.json релиза.
+Запрашивается отдельный endpoint assets без длинного текста описания: ответ помещается в лимит Fetch output=user. JSON `:deserialize` доступен не во всех старых версиях. Альтернатива для них: скачайте образ на ПК из релиза, проверьте SHA256 и загрузите через WinBox/SFTP прямо в `axvpn-stage/`. TLS-проверку не отключать. Проверка длины в скрипте не заменяет SHA256; image-id ожидается из images.json релиза.
 
 ## 5. Создать изолированный veth и запустить контейнер
 
@@ -197,10 +197,18 @@ src-address — сеть администраторов, **не адрес са�
 
 Скачайте из релиза RU_BLOCK.rsc и RU_BLOCK.json. Сверьте SHA256 по SHA256SUMS-NETWORK.txt на ПК и загрузите `.rsc` через Files. Это наш сгенерированный импорт числовых CIDR; скрипты стороннего сайта не исполняются. Сам импорт **не меняет маршруты** и останавливается, если RU_BLOCK уже существует.
 
+Можно скачать прямо на RouterOS через API, без длинных заголовков github.com. Блок целиком проверяет размер перед импортом (HTTPS не заменяет сверку SHA256 на ПК):
+
 ```routeros
-/import file-name=RU_BLOCK.rsc
-/ip/firewall/address-list/print count-only where list=RU_BLOCK
+{
+    /tool/fetch url="https://api.github.com/repos/NightAngelngh/axvpn/releases/assets/855696404" http-header-field="Accept: application/octet-stream" check-certificate=yes dst-path=RU_BLOCK.rsc
+    :if ([/file/get [find where name="RU_BLOCK.rsc"] size] != 1272312) do={:error "RU_BLOCK file size mismatch"}
+    /import file-name=RU_BLOCK.rsc
+    /ip/firewall/address-list/print count-only where list=RU_BLOCK
+}
 ```
+
+Если файл уже загружен с ПК, достаточно `/import file-name=RU_BLOCK.rsc`. После успешной проверки количества `.rsc` можно удалить из Files; записи address-list останутся в конфигурации. Повторно импортировать существующий список не нужно.
 
 Ожидается **11494**. Если импорт неполон, не включайте правила. Если RU_BLOCK уже есть и используется другой системой, не удаляйте его: используйте существующий список либо создайте отдельный с другим именем.
 
@@ -258,7 +266,7 @@ FastTrack работает с main и не должен ускорять выб�
 /ip/firewall/filter/add chain=forward in-interface=bridge src-address=192.168.88.50/32 out-interface=br-axvpn connection-state=new connection-mark=axvpn-manual action=accept comment="AxVPN manual client to container"
 ```
 
-Если соединения уже FastTracked, закройте их на тестовом клиенте и создайте новые. Всю таблицу connection tracking очищать не нужно. После проверки порядка правил, HTTPS выбранного профиля и числа записей:
+Если соединения уже FastTracked, закройте их на тестовом клиенте и создайте новые. Всю таблицу connection tracking очищать не нужно. Перед включением выполните правило MSS из шага 9. После проверки порядка правил, HTTPS выбранного профиля и числа записей:
 
 ```routeros
 {
@@ -308,7 +316,7 @@ MSS касается только TCP. Он не уменьшает UDP/QUIC/Hys
 
 ## Проверка и источники
 
-0.3.2 запущен на CHR RouterOS 7.22rc4: сохранены источник, 36 профилей, выбранный выход и режим отказа; подтверждён health.code=ipv6_unavailable. Сетевые примеры этой инструкции на рабочем CHR не применялись. Синтаксис и порядок правил сверены с документацией; это не испытание всей сетевой схемы на каждой модели.
+0.3.2 запущен на CHR RouterOS 7.22rc4: сохранены источник, 36 профилей, выбранный выход и режим отказа; подтверждён health.code=ipv6_unavailable. Сетевые примеры этой инструкции на рабочем CHR не применялись. На CHR дополнительно проверены Fetch списка assets и :deserialize JSON из команды скачивания, без изменения маршрутов. Синтаксис и порядок правил сверены с документацией; это не испытание всей сетевой схемы на каждой модели.
 
 - [VETH, MikroTik](https://manual.mikrotik.com/docs/containers/veth/) — адрес/gateway относятся к контейнеру.
 - [Mangle, MikroTik](https://manual.mikrotik.com/docs/cli-reference/ip/firewall/mangle/) — mark-routing, change-mss и clamp-to-pmtu.
