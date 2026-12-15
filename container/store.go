@@ -10,6 +10,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -187,7 +188,7 @@ func (s *Store) Save() error {
 	if old, err := readLimitedFile(path, maxImport+64); err == nil && len(old) >= a.NonceSize() {
 		if _, err = a.Open(nil, old[:a.NonceSize()], old[a.NonceSize():], []byte("axvpn-state-v1")); err == nil {
 			if err = atomicFileSync(filepath.Join(s.Dir, "state.prev"), old, syncDir); err != nil {
-				return errors.New("Не удалось сохранить резервную версию настроек")
+				return fmt.Errorf("Не удалось сохранить резервную версию настроек: %w", err)
 			}
 		}
 	}

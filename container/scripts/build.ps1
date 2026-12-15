@@ -1,5 +1,6 @@
 param(
   [string]$Go = 'go',
+  [string]$Python = 'python',
   [ValidateSet('arm64','amd64','armv7','armv5')][string[]]$Architectures = @('arm64','amd64')
 )
 $ErrorActionPreference = 'Stop'
@@ -22,6 +23,8 @@ if ($LASTEXITCODE -ne 0 -or $xrayMeta.Sum -ne $locks.xrayModuleSum) { throw 'Xra
 if ((Get-FileHash -LiteralPath $xrayMeta.Zip -Algorithm SHA256).Hash.ToLower() -ne $locks.xrayModuleZipSHA256) { throw 'Xray source ZIP checksum mismatch' }
 & $Go -C $projectRoot test ./...
 if ($LASTEXITCODE -ne 0) { throw 'Tests failed' }
+& $Python (Join-Path $PSScriptRoot 'prepare-shell.py') @Architectures
+if ($LASTEXITCODE -ne 0) { throw 'Static shell preparation failed' }
 $hostOS = $env:GOOS
 $hostArch = $env:GOARCH
 foreach ($target in $Architectures) {
@@ -37,7 +40,7 @@ foreach ($target in $Architectures) {
   & $Go -C (Join-Path $projectRoot 'cores/xray') build -mod=readonly -trimpath -ldflags '-s -w -buildid=' -o (Join-Path $buildDir 'xray') .
   if ($LASTEXITCODE -ne 0) { throw 'Xray build failed' }
   $env:GOOS = $hostOS; $env:GOARCH = $hostArch
-  $imagePath = Join-Path $projectRoot "dist/axvpn-0.3.2-$target.tar"
+  $imagePath = Join-Path $projectRoot "dist/axvpn-0.4.0-$target.tar"
   & $Go run (Join-Path $PSScriptRoot 'image.go') $target $projectRoot $imagePath
   if ($LASTEXITCODE -ne 0) { throw 'Image build failed' }
 }

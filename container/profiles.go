@@ -18,6 +18,7 @@ import (
 
 type M = map[string]any
 type Profile struct {
+	Strategy       string    `json:"strategy,omitempty"`
 	ID             string    `json:"id"`
 	Name           string    `json:"name"`
 	Aliases        []string  `json:"aliases,omitempty"`

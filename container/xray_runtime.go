@@ -24,10 +24,10 @@ func (e *Engine) xrayPath() string {
 }
 func compileXray(p *Profile, port int) M {
 	plan := obj(p.Out, "config")
-	config := M{"log": M{"loglevel": "none"}, "inbounds": []any{M{"tag": "client", "listen": "127.0.0.1", "port": port, "protocol": "socks", "settings": M{"auth": "noauth", "udp": true, "ip": "127.0.0.1"}}}, "outbounds": plan["outbounds"]}
+	config := M{"log": M{"loglevel": "error"}, "inbounds": []any{M{"tag": "client", "listen": "127.0.0.1", "port": port, "protocol": "socks", "settings": M{"auth": "noauth", "udp": true, "ip": "127.0.0.1"}}}, "outbounds": plan["outbounds"]}
 	if balance := obj(plan, "balance"); len(balance) > 0 {
 		config["routing"] = M{"domainStrategy": "AsIs", "balancers": []any{balance}, "rules": []any{M{"type": "field", "network": "tcp,udp", "balancerTag": "selected"}}}
-		config["burstObservatory"] = M{"subjectSelector": []string{"xexit-"}, "pingConfig": M{"destination": "https://www.gstatic.com/generate_204", "connectivity": "https://www.gstatic.com/generate_204", "interval": "60s", "sampling": 2, "timeout": "8s", "httpMethod": "GET"}}
+		config["burstObservatory"] = M{"subjectSelector": []string{"xexit-"}, "pingConfig": M{"destination": "https://www.gstatic.com/generate_204", "connectivity": "https://cp.cloudflare.com/generate_204", "interval": "60s", "sampling": 2, "timeout": "8s", "httpMethod": "GET"}}
 	}
 	return config
 }

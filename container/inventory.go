@@ -75,7 +75,12 @@ func independentName(p Profile, parents []string) string {
 	return ""
 }
 
-func publicProfile(p Profile) Profile { p.Out = nil; p.Members = nil; return p }
+func publicProfile(p Profile) Profile {
+	p.Strategy = str(obj(obj(obj(p.Out, "config"), "balance"), "strategy"), "type")
+	p.Out = nil
+	p.Members = nil
+	return p
+}
 
 func publicSourceProfiles(s Source, health map[string]Health) []Profile {
 	inventory := sourceInventory(s)

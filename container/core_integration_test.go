@@ -23,6 +23,16 @@ func testEngine(t *testing.T) *Engine {
 }
 func startTestCore(t *testing.T, e *Engine, c M, port int) *Running {
 	t.Helper()
+	for _, raw := range arr(c, "inbounds") {
+		in, _ := raw.(M)
+		typ := str(in, "type")
+		if typ != "http" && typ != "mixed" && typ != "tun" {
+			if fixture := os.Getenv("AXVPN_TEST_SERVER_CORE"); fixture != "" {
+				e = &Engine{Binary: fixture, Runtime: e.Runtime, healthURL: e.healthURL}
+			}
+			break
+		}
+	}
 	r, err := e.Start(c, port)
 	if err != nil {
 		t.Fatal(err, e.lastFailure)

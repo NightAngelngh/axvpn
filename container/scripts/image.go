@@ -1,5 +1,6 @@
 // A deterministic Docker-save archive builder for a scratch image. No daemon,
-// registry base, shell, OS packages or architecture emulation is required.
+// registry base, package manager or architecture emulation is required.
+// A pinned static BusyBox shell is included for RouterOS diagnostics.
 package main
 
 import (
@@ -61,6 +62,30 @@ func main() {
 		add(tw, "bin/"+n, b, 0755)
 		size += int64(len(b))
 	}
+
+	shellFile, err := os.Open(filepath.Join(root, "build", arch, "busybox-rootfs.tar"))
+	check(err)
+	shellTar := tar.NewReader(shellFile)
+	for {
+		h, err := shellTar.Next()
+		if err == io.EOF {
+			break
+		}
+		check(err)
+		if h.Typeflag == tar.TypeSymlink && (!strings.HasPrefix(h.Name, "bin/") || h.Linkname != "busybox") {
+			panic("invalid shell symlink")
+		}
+		if h.Typeflag == tar.TypeReg && h.Name != "bin/busybox" && !strings.HasPrefix(h.Name, "licenses/") {
+			panic("invalid shell file")
+		}
+		check(tw.WriteHeader(h))
+		if h.Typeflag == tar.TypeReg {
+			_, err = io.Copy(tw, shellTar)
+			check(err)
+			size += h.Size
+		}
+	}
+	check(shellFile.Close())
 	ca := file(filepath.Join(root, "vendor", "ca-certificates.crt"))
 	if digest(ca) != "e356a5219f234da64b8589947e3a6f1ed9fc0906358c8d354d804bf3c0ff2f12" {
 		panic("CA checksum mismatch")
@@ -72,8 +97,12 @@ func main() {
 		add(tw, "licenses/"+entry.target, b, 0644)
 		size += int64(len(b))
 	}
-	if size > 64<<20 {
-		panic("rootfs exceeds hAP ax2 64 MiB budget")
+	budget := int64(64 << 20)
+	if arch == "amd64" {
+		budget = 80 << 20
+	}
+	if size > budget {
+		panic("rootfs exceeds architecture size budget")
 	}
 	check(tw.Close())
 	check(f.Close())
@@ -83,11 +112,17 @@ func main() {
 	if arch == "armv7" || arch == "armv5" {
 		imageArch = "arm"
 	}
-	config := map[string]any{"architecture": imageArch, "os": "linux", "created": "2026-12-09T00:00:00Z", "config": map[string]any{"Entrypoint": []string{"/bin/axvpn"}, "WorkingDir": "/", "User": "0:0", "Env": []string{"PATH=/bin", "SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt", "AXVPN_RUNTIME=/run/axvpn", "AXVPN_DATA=/data"}, "ExposedPorts": map[string]any{"7070/tcp": map[string]any{}}, "Labels": map[string]string{"org.opencontainers.image.title": "AxVPN", "org.opencontainers.image.version": "0.3.2", "org.opencontainers.image.licenses": "GPL-3.0-or-later AND MPL-2.0"}}, "rootfs": map[string]any{"type": "layers", "diff_ids": []string{"sha256:" + ld}}, "history": []any{map[string]any{"created": "2026-12-09T00:00:00Z", "created_by": "AxVPN scratch image builder"}}}
-	if arch == "armv5" { config["variant"] = "v5" }; if arch == "armv7" { config["variant"] = "v7" }; cb, e := json.Marshal(config)
+	config := map[string]any{"architecture": imageArch, "os": "linux", "created": "2026-12-15T00:00:00Z", "config": map[string]any{"Entrypoint": []string{"/bin/axvpn"}, "WorkingDir": "/", "User": "0:0", "Env": []string{"PATH=/bin", "SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt", "AXVPN_RUNTIME=/run/axvpn", "AXVPN_DATA=/data"}, "ExposedPorts": map[string]any{"7070/tcp": map[string]any{}}, "Labels": map[string]string{"org.opencontainers.image.title": "AxVPN", "org.opencontainers.image.version": "0.4.0", "org.opencontainers.image.licenses": "GPL-3.0-or-later AND MPL-2.0 AND GPL-2.0-only AND LGPL-2.1-or-later"}}, "rootfs": map[string]any{"type": "layers", "diff_ids": []string{"sha256:" + ld}}, "history": []any{map[string]any{"created": "2026-12-15T00:00:00Z", "created_by": "AxVPN scratch image builder"}}}
+	if arch == "armv5" {
+		config["variant"] = "v5"
+	}
+	if arch == "armv7" {
+		config["variant"] = "v7"
+	}
+	cb, e := json.Marshal(config)
 	check(e)
 	cn := digest(cb) + ".json"
-	manifest, _ := json.Marshal([]any{map[string]any{"Config": cn, "RepoTags": []string{"axvpn:0.3.2-" + arch}, "Layers": []string{"layer.tar"}}})
+	manifest, _ := json.Marshal([]any{map[string]any{"Config": cn, "RepoTags": []string{"axvpn:0.4.0-" + arch}, "Layers": []string{"layer.tar"}}})
 	f, e = os.Create(out)
 	check(e)
 	tw = tar.NewWriter(f)

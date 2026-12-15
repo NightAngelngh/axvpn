@@ -56,15 +56,15 @@ func (a *App) cancelChecks() {
 }
 func (a *App) startChecks(w http.ResponseWriter, id string) {
 	a.mu.Lock()
-	if a.checking || a.busy {
+	if a.checking || a.busy || !a.controlReady() {
 		a.mu.Unlock()
-		respond(w, 409, M{"error": "Проверка или переключение уже выполняется"})
+		respond(w, 409, M{"error": "Проверка, запуск или переключение уже выполняется"})
 		return
 	}
 	ps := []Profile{}
 	seen := map[string]bool{}
-	for _, s := range a.store.State.Sources {
-		for _, p := range a.inventory(s) {
+	for _, src := range a.store.State.Sources {
+		for _, p := range a.inventory(src) {
 			if p.Supported && (id == "" || id == p.ID) && !seen[p.ID] {
 				ps = append(ps, p)
 				seen[p.ID] = true
@@ -76,22 +76,29 @@ func (a *App) startChecks(w http.ResponseWriter, id string) {
 		fail(w, errors.New("Нет доступных профилей для проверки"))
 		return
 	}
-	// One candidate process (or Xray pair) at a time, bounded total work.
 	ctx, cancel := context.WithTimeout(a.context(), 10*time.Minute)
 	done := make(chan struct{})
 	a.checkCancel = cancel
 	a.checkDone = done
 	a.checking = true
+	a.checkSummary = CheckSummary{State: "running", Total: len(ps), Remaining: len(ps), Started: time.Now().UTC().Format(time.RFC3339)}
 	a.mu.Unlock()
 	go func() {
 		defer func() {
-			cancel()
 			a.mu.Lock()
 			a.checking = false
 			a.job = ""
 			a.checkCancel = nil
+			a.checkSummary.Finished = time.Now().UTC().Format(time.RFC3339)
+			a.checkSummary.State = "completed"
+			if ctx.Err() == context.DeadlineExceeded {
+				a.checkSummary.State = "timeout"
+			} else if ctx.Err() != nil {
+				a.checkSummary.State = "cancelled"
+			}
 			close(done)
 			a.mu.Unlock()
+			cancel()
 		}()
 		for i, p := range ps {
 			if ctx.Err() != nil {
@@ -100,15 +107,26 @@ func (a *App) startChecks(w http.ResponseWriter, id string) {
 			a.mu.Lock()
 			a.job = fmt.Sprintf("Проверка %d из %d", i+1, len(ps))
 			a.mu.Unlock()
-			h := a.engine.ProbeContext(ctx, p)
+			h := a.engine.ProbeDetailedContext(ctx, p)
 			if ctx.Err() != nil {
 				return
 			}
 			a.mu.Lock()
-			if a.health == nil || len(a.health) >= 4096 {
+			if a.health == nil {
+				a.health = map[string]Health{}
+			}
+			if len(a.health) >= 4096 {
 				a.health = map[string]Health{}
 			}
 			a.health[p.ID] = h
+			a.healthRevision++
+			a.checkSummary.Completed++
+			a.checkSummary.Remaining--
+			if h.OK {
+				a.checkSummary.Passed++
+			} else {
+				a.checkSummary.Failed++
+			}
 			a.mu.Unlock()
 		}
 	}()
@@ -116,49 +134,61 @@ func (a *App) startChecks(w http.ResponseWriter, id string) {
 }
 
 func (a *App) selectProfile(p Profile, done chan struct{}) {
-	// Cancel candidate work and health requests before waiting for the active
-	// controller. The panel mutex is never held during network or process I/O.
-	a.controlMu.Lock()
+	ctx, cancel := context.WithTimeout(a.context(), 2*time.Minute)
+	defer cancel()
+	var err error
+	defer func() {
+		a.mu.Lock()
+		if err != nil {
+			a.lastError = err.Error()
+			a.channel = ChannelStatus{State: "unknown", Error: err.Error()}
+		} else {
+			a.lastError = ""
+			a.store.RecoveryRequired = false
+			a.channel = ChannelStatus{State: "healthy", Checked: time.Now().UTC().Format(time.RFC3339)}
+		}
+		a.busy = false
+		a.operation = OperationStatus{}
+		close(done)
+		a.mu.Unlock()
+	}()
+	for !a.controlMu.TryLock() {
+		select {
+		case <-ctx.Done():
+			err = errors.New("Истёк срок ожидания переключения")
+			return
+		case <-time.After(10 * time.Millisecond):
+		}
+	}
 	defer a.controlMu.Unlock()
 	a.mu.Lock()
 	checks := a.checkDone
 	a.mu.Unlock()
 	if checks != nil {
-		<-checks
+		select {
+		case <-checks:
+		case <-ctx.Done():
+			err = errors.New("Не удалось завершить предыдущую проверку вовремя")
+			return
+		}
 	}
-	ctx, cancel := context.WithTimeout(a.context(), 2*time.Minute)
-	defer cancel()
-	err := a.engine.switchContext(ctx, p, func() error {
-		a.mu.Lock()
-		defer a.mu.Unlock()
-		old := a.store.State.Active
-		oldPending := a.store.State.RecoveryPending
-		a.store.State.RecoveryPending = false
-		if p.ID == "direct" {
-			a.store.State.Active = nil
-		} else {
-			x := p
-			a.store.State.Active = &x
-		}
-		if err := a.store.Save(); err != nil {
-			a.store.State.Active = old
-			a.store.State.RecoveryPending = oldPending
-			return err
-		}
-		return nil
+	err = a.engine.switchContext(ctx, p, func() error {
+		return a.commitState(func(s *State) error {
+			s.RecoveryPending = false
+			if p.ID == "direct" {
+				s.Active = nil
+			} else {
+				x := p
+				s.Active = &x
+			}
+			return nil
+		})
 	})
-	a.mu.Lock()
 	if err != nil {
-		a.lastError = err.Error()
-		a.channel = ChannelStatus{State: "unknown", Error: err.Error()}
+		a.event("switch_failed", err.Error())
 	} else {
-		a.lastError = ""
-		a.store.RecoveryRequired = false
-		a.channel = ChannelStatus{State: "healthy", Checked: time.Now().UTC().Format(time.RFC3339)}
+		a.event("switch_ready", "Выбранный выход запущен и сохранён")
 	}
-	a.busy = false
-	close(done)
-	a.mu.Unlock()
 }
 
 type ChannelStatus struct {
@@ -192,18 +222,13 @@ func (a *App) setFailureMode(mode string) error {
 	defer func() { a.mu.Lock(); a.busy = false; a.mu.Unlock() }()
 	a.controlMu.Lock()
 	defer a.controlMu.Unlock()
+	err := a.commitState(func(s *State) error { s.FailureMode = mode; return nil })
 	a.mu.Lock()
-	old := a.store.State.FailureMode
-	a.store.State.FailureMode = mode
-	err := a.store.Save()
-	if err != nil {
-		a.store.State.FailureMode = old
-	}
 	selected := a.store.State.Active
 	status := a.channel
 	a.mu.Unlock()
 	if err != nil {
-		return errors.New("Не удалось сохранить режим")
+		return err
 	}
 	if selected != nil && (a.actualExit() == "direct" || status.State == "blocked" || status.State == "direct" || status.State == "reconnecting") {
 		if mode != "direct" {
@@ -262,8 +287,23 @@ func (a *App) monitorStep(parent context.Context, now time.Time) {
 	}
 	defer a.controlMu.Unlock()
 	a.mu.Lock()
-	if a.busy || a.store.RecoveryRequired {
+	if a.store == nil || !a.controlReady() || a.busy || a.store.RecoveryRequired {
 		a.mu.Unlock()
+		return
+	}
+	if a.engine.Tunnel && !guardReady() {
+		a.mu.Unlock()
+		_ = quarantineForwarding()
+		a.closeExit()
+		a.mu.Lock()
+		if a.startup != nil {
+			a.startup.Ready = false
+			a.startup.Code = "guard_lost"
+			a.startup.Message = "Защитные маршруты изменились. Выход закрыт; требуется проверка и перезапуск контейнера"
+		}
+		a.channel = ChannelStatus{State: "blocked", Error: "Защитные маршруты недоступны; forwarding закрыт"}
+		a.mu.Unlock()
+		a.event("guard_lost", "Проверка ядра обнаружила изменение защитных маршрутов; транзит закрыт")
 		return
 	}
 	selected := a.store.State.Active

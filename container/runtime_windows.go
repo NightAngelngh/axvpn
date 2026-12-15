@@ -1,6 +1,7 @@
 package main
 
 func tunnelReady() bool { return true }
+func guardReady() bool  { return true }
 
 func stopCoreProbe() M { return M{"error": "Linux container only"} }
 

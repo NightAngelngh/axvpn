@@ -107,7 +107,105 @@ func installForwardGuard() error {
 	rule = append(rule, nlAttr(3, append([]byte(iface), 0))...)
 	rule = append(rule, nlAttr(6, nlInt(1))...)
 	rule = append(rule, nlAttr(15, nlInt(2022))...)
-	return netlinkAdd(32, rule)
+	if e = netlinkAdd(32, rule); e != nil {
+		return e
+	}
+	if !guardReady() {
+		return errors.New("guard verification failed")
+	}
+	return nil
+}
+
+// Verify the actual kernel objects, rather than trusting an EEXIST ACK. A
+// competing early lookup must never send forwarded client packets via main.
+func guardReady() bool {
+	data, err := syscall.NetlinkRIB(34, syscall.AF_INET)
+	if err != nil {
+		return false
+	}
+	messages, err := syscall.ParseNetlinkMessage(data)
+	if err != nil {
+		return false
+	}
+	guardIface := ""
+	conflicts := []string{}
+	for _, m := range messages {
+		if m.Header.Type != 32 || len(m.Data) < 12 {
+			continue
+		}
+		table, priority := uint32(m.Data[4]), uint32(0)
+		iif := ""
+		attributes := m.Data[12:]
+		for len(attributes) >= 4 {
+			size := int(binary.LittleEndian.Uint16(attributes))
+			kind := binary.LittleEndian.Uint16(attributes[2:])
+			if size < 4 || size > len(attributes) {
+				return false
+			}
+			value := attributes[4:size]
+			switch kind {
+			case 3:
+				iif = strings.TrimRight(string(value), "\x00")
+			case 6:
+				if len(value) >= 4 {
+					priority = binary.LittleEndian.Uint32(value)
+				}
+			case 15:
+				if len(value) >= 4 {
+					table = binary.LittleEndian.Uint32(value)
+				}
+			}
+			next := (size + 3) &^ 3
+			if next > len(attributes) {
+				break
+			}
+			attributes = attributes[next:]
+		}
+		if priority == 1 && table == 2022 && iif != "" && m.Data[7] == 1 {
+			guardIface = iif
+		}
+		if priority <= 1 && table != 255 && table != 2022 {
+			conflicts = append(conflicts, iif)
+		}
+	}
+	if guardIface == "" || guardIface == "axvpn0" {
+		return false
+	}
+	if _, err = net.InterfaceByName(guardIface); err != nil {
+		return false
+	}
+	for _, iif := range conflicts {
+		if iif == "" || iif == guardIface {
+			return false
+		}
+	}
+	data, err = syscall.NetlinkRIB(syscall.RTM_GETROUTE, syscall.AF_INET)
+	if err != nil {
+		return false
+	}
+	messages, err = syscall.ParseNetlinkMessage(data)
+	if err != nil {
+		return false
+	}
+	for _, m := range messages {
+		if m.Header.Type != syscall.RTM_NEWROUTE || len(m.Data) < 12 || m.Data[1] != 0 || m.Data[7] != 6 {
+			continue
+		}
+		table := uint32(m.Data[4])
+		attributes, err := syscall.ParseNetlinkRouteAttr(&m)
+		if err != nil {
+			continue
+		}
+		for _, a := range attributes {
+			if a.Attr.Type == 15 && len(a.Value) >= 4 {
+				table = binary.LittleEndian.Uint32(a.Value)
+			}
+		}
+		if table == 2022 {
+			return true
+		}
+	}
+	return false
 }
 
 func tunnelReady() bool {

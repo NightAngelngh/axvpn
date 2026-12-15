@@ -1,33 +1,33 @@
 {
-  "version": "0.3.2",
+  "version": "0.4.0",
   "clean": true,
   "armv5": {
-    "tarSHA256": "f2f84bb71291b7802842aaf4c79cad3791f423f4a59fee16a941a4259e95e67f",
-    "gzipSHA256": "e4601014cf4dc09a4b1e84d3e28eec088597a3b9fa46297e1095fac59205373c",
+    "tarSHA256": "2cd5e8db3a74685ad6fe242976df207e7a127828f2f115a53c7f762430fe31f5",
+    "gzipSHA256": "4747dc25cc41a8c8ea98eb250c4ed56b8bede40c7f61887f47ba68eb6c437cb3",
     "xraySHA256": "8d57f3b07b415ba07f3998761c57ccb7ada77b9be16e6c55668045cbc7511a2a",
-    "imageId": "2c2c11d9df1fab8d0ea13ab5ffd7cac15bed3362c691f516f39ffff7a98fb25b",
-    "tarBytes": 62913536,
-    "gzipBytes": 24412918,
-    "payloadBytes": 62897343,
+    "imageId": "0b0b5693aaef50bc6f1b13534e4af31c6521e6686dc8417e7fa01803a45e68ec",
+    "tarBytes": 64040960,
+    "gzipBytes": 25136872,
+    "payloadBytes": 63987064,
     "goarm": "5,softfloat",
     "variant": "v5"
   },
   "arm64": {
-    "tarSHA256": "bd8d16f135cbcd54686d6e79cfeb090295376f11720bd6732819cbbaeea7123c",
-    "gzipSHA256": "1eda4da3e1e3069e1f312a107b1fbaaaaf8e2bde9159f7a6a6d1a7d90000fe7d",
+    "tarSHA256": "d5e2a7d817849c45e4062076a58c8d5c5c4468ece3ce35ef244cc7292f31d75e",
+    "gzipSHA256": "02df3b1274c55efc4cbd638fe61d4d53d481ae96049922499329f117ff89a89b",
     "xraySHA256": "5f8342ef5ed7d950944dc66e40fe45d87ad7e7e7ce5f51871312c06b0d74061b",
-    "imageId": "0620d4fb8661faab24153836bb59c66d90e3940780bedbc47644ad18a1c779f6",
-    "tarBytes": 61012992,
-    "gzipBytes": 23247517,
-    "payloadBytes": 60996799
+    "imageId": "51f5750640fa1f887beb827a6d5eaf26d557109928c5befb1b772b50a27f7a54",
+    "tarBytes": 62144000,
+    "gzipBytes": 23977211,
+    "payloadBytes": 62090252
   },
   "amd64": {
-    "tarSHA256": "ece01b9ca51686121010a791f95ead17ca892bf3f6eaa9e78cd6ae73bc4fcea2",
-    "gzipSHA256": "c8419126d54ef94834aecdcdf1076f88e83ec1a4d93efce40aae7718215ade81",
+    "tarSHA256": "a46ef0d2ac92ffa33c0326121e0bb8d98975caead2647669290c24eb25aadd63",
+    "gzipSHA256": "711726fcc4f184b10e8cc26a5d08808d77dc5bcc78237426f49d85dc1a7244ba",
     "xraySHA256": "1104c69cf44d3770c759f93d491686c3dd325eaa07045281f693f272dde39a0a",
-    "imageId": "ca0cd86e098706dfb7b9466e910eb0666b6d75e462e45638206f94c0c0e7a980",
-    "tarBytes": 65772544,
-    "gzipBytes": 25758254,
-    "payloadBytes": 65756351
+    "imageId": "7b1465482dbbaea8d6613dd7ea9a94a6a6c6eb7b9eff97478c908532d28b47c3",
+    "tarBytes": 66859008,
+    "gzipBytes": 26496211,
+    "payloadBytes": 66805076
   }
 }

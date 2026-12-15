@@ -1,0 +1,137 @@
+{
+  "busyboxVersion": "1.37.0",
+  "debianVersion": "1:1.37.0-6+b9",
+  "glibcVersion": "2.41-12+deb13u4",
+  "sourceVersion": "1:1.37.0-6",
+  "architectures": {
+    "amd64": {
+      "version": "1.37.0-6+b9",
+      "url": "https://deb.debian.org/debian/pool/main/b/busybox/busybox-static_1.37.0-6+b9_amd64.deb",
+      "sha256": "598a3fd92bdafc34cd81196b2952ad36e910e47a4ecf162f8ce5e8e262598e53",
+      "file": "busybox-static_1.37.0-6+b9_amd64.deb",
+      "debianArch": "amd64",
+      "binarySHA256": "7ae95c260622412ceba6eb9f45d68f616cdc091a1d71d6c0a08b5875bb2c31dd",
+      "binaryBytes": 2024544
+    },
+    "arm64": {
+      "version": "1.37.0-6+b9",
+      "url": "https://deb.debian.org/debian/pool/main/b/busybox/busybox-static_1.37.0-6+b9_arm64.deb",
+      "sha256": "c833be48abfa16bc19c4966ec93e289ff1ce5d2f1476cad3a57bd105378cd15c",
+      "file": "busybox-static_1.37.0-6+b9_arm64.deb",
+      "debianArch": "arm64",
+      "binarySHA256": "7d93682be37cf6ed46699f6fff546b80bf133cf8ec342c2d04bc23387f78bc34",
+      "binaryBytes": 1975064
+    },
+    "armv5": {
+      "version": "1.37.0-6+b9",
+      "url": "https://deb.debian.org/debian/pool/main/b/busybox/busybox-static_1.37.0-6+b9_armel.deb",
+      "sha256": "f1fe993c6f6e36bef6e8bee505d04681661635c4c917e9d33b56984ebd9f9d31",
+      "file": "busybox-static_1.37.0-6+b9_armel.deb",
+      "debianArch": "armel",
+      "binarySHA256": "543c03571fd5cba6aff45aeb0e15bd9693ea5fe7b1f60fe83e201fc44a7ee50c",
+      "binaryBytes": 1905796
+    },
+    "armv7": {
+      "version": "1.37.0-6+b9",
+      "url": "https://deb.debian.org/debian/pool/main/b/busybox/busybox-static_1.37.0-6+b9_armel.deb",
+      "sha256": "f1fe993c6f6e36bef6e8bee505d04681661635c4c917e9d33b56984ebd9f9d31",
+      "file": "busybox-static_1.37.0-6+b9_armel.deb",
+      "debianArch": "armel",
+      "binarySHA256": "543c03571fd5cba6aff45aeb0e15bd9693ea5fe7b1f60fe83e201fc44a7ee50c",
+      "binaryBytes": 1905796
+    }
+  },
+  "sources": [
+    {
+      "file": "busybox_1.37.0-6.dsc",
+      "sha256": "3ba2c096eef0c391f744f093edbe0df7b21ab118652487cc076818e92cb57e8e",
+      "url": "https://deb.debian.org/debian/pool/main/b/busybox/busybox_1.37.0-6.dsc"
+    },
+    {
+      "file": "busybox_1.37.0.orig.tar.bz2",
+      "url": "https://deb.debian.org/debian/pool/main/b/busybox/busybox_1.37.0.orig.tar.bz2",
+      "sha256": "3311dff32e746499f4df0d5df04d7eb396382d7e108bb9250e7b519b837043a4"
+    },
+    {
+      "file": "busybox_1.37.0-6.debian.tar.xz",
+      "url": "https://deb.debian.org/debian/pool/main/b/busybox/busybox_1.37.0-6.debian.tar.xz",
+      "sha256": "10b2cd64b41c26ae134e1cd6135b68575bbe79356c20985f35e32f32a1746c34"
+    },
+    {
+      "file": "glibc_2.41-12+deb13u4.dsc",
+      "sha256": "0915324aa646bb99abfaa9aa6ecb734b30babd28454a3e51f3152912370fbd3e",
+      "url": "https://deb.debian.org/debian/pool/main/g/glibc/glibc_2.41-12+deb13u4.dsc"
+    },
+    {
+      "file": "glibc_2.41.orig.tar.xz",
+      "url": "https://deb.debian.org/debian/pool/main/g/glibc/glibc_2.41.orig.tar.xz",
+      "sha256": "f24aa441021121a79266f0d75242706cab8843a47901fefe74527491807f1998"
+    },
+    {
+      "file": "glibc_2.41-12+deb13u4.debian.tar.xz",
+      "url": "https://deb.debian.org/debian/pool/main/g/glibc/glibc_2.41-12+deb13u4.debian.tar.xz",
+      "sha256": "dda4153511bfd543502d18e5bc9323110996fe9c531f14ae3fad6eb17f027c7d"
+    }
+  ],
+  "applets": [
+    "sh",
+    "ash",
+    "ls",
+    "cat",
+    "head",
+    "tail",
+    "grep",
+    "sed",
+    "awk",
+    "cut",
+    "sort",
+    "uniq",
+    "wc",
+    "find",
+    "du",
+    "df",
+    "stat",
+    "readlink",
+    "basename",
+    "dirname",
+    "pwd",
+    "date",
+    "sleep",
+    "timeout",
+    "ps",
+    "top",
+    "kill",
+    "killall",
+    "ip",
+    "ifconfig",
+    "route",
+    "netstat",
+    "ping",
+    "ping6",
+    "traceroute",
+    "traceroute6",
+    "nslookup",
+    "nc",
+    "wget",
+    "hostname",
+    "env",
+    "id",
+    "uname",
+    "uptime",
+    "free",
+    "mkdir",
+    "rmdir",
+    "cp",
+    "mv",
+    "rm",
+    "chmod",
+    "chown",
+    "touch",
+    "printf",
+    "echo",
+    "true",
+    "false",
+    "test",
+    "["
+  ]
+}

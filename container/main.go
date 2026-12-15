@@ -5,6 +5,7 @@ import (
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
+	"crypto/tls"
 	"crypto/x509"
 	"crypto/x509/pkix"
 	"embed"
@@ -35,29 +36,41 @@ type Session struct {
 	Expires time.Time
 }
 type App struct {
-	ctx           context.Context
-	controlMu     sync.Mutex
-	checkCancel   context.CancelFunc
-	checkDone     chan struct{}
-	checking      bool
-	monitorCancel context.CancelFunc
-	lastError     string
-	operationDone chan struct{}
-	channel       ChannelStatus
-	cache         map[string]cachedInventory
-	revision      uint64
-	mu            sync.Mutex
-	authMu        sync.Mutex
-	sessions      map[string]Session
-	attempts      int
-	attemptWindow time.Time
-	store         *Store
-	engine        *Engine
-	health        map[string]Health
-	busy          bool
-	job           string
-	secure        bool
-	fetch         func(context.Context, string) ([]byte, error)
+	persistMu       sync.Mutex
+	startup         *StartupStatus
+	operation       OperationStatus
+	checkSummary    CheckSummary
+	healthRevision  uint64
+	defaultPassword bool
+	events          []Event
+	loginAttempts   map[string]loginWindow
+	loginGate       chan struct{}
+	loginOnce       sync.Once
+	backupGate      chan struct{}
+	backupOnce      sync.Once
+	ctx             context.Context
+	controlMu       sync.Mutex
+	checkCancel     context.CancelFunc
+	checkDone       chan struct{}
+	checking        bool
+	monitorCancel   context.CancelFunc
+	lastError       string
+	operationDone   chan struct{}
+	channel         ChannelStatus
+	cache           map[string]cachedInventory
+	revision        uint64
+	mu              sync.Mutex
+	authMu          sync.Mutex
+	sessions        map[string]Session
+	attempts        int
+	attemptWindow   time.Time
+	store           *Store
+	engine          *Engine
+	health          map[string]Health
+	busy            bool
+	job             string
+	secure          bool
+	fetch           func(context.Context, string) ([]byte, error)
 }
 
 func env(k, def string) string {
@@ -101,53 +114,7 @@ func (a *App) auth(r *http.Request) (Session, bool) {
 	}
 	return s, true
 }
-func (a *App) login(w http.ResponseWriter, r *http.Request) {
-	if r.Method != "POST" {
-		w.WriteHeader(405)
-		return
-	}
-	var in struct {
-		Password string `json:"password"`
-	}
-	if e := decode(w, r, &in); e != nil {
-		fail(w, e)
-		return
-	}
-	a.authMu.Lock()
-	if time.Since(a.attemptWindow) > time.Minute {
-		a.attemptWindow = time.Now()
-		a.attempts = 0
-	}
-	a.attempts++
-	n := a.attempts
-	a.authMu.Unlock()
-	if n > 8 {
-		respond(w, 429, M{"error": "Слишком много попыток. Подождите минуту"})
-		return
-	}
-	a.mu.Lock()
-	valid := a.store.Password(in.Password)
-	a.mu.Unlock()
-	if !valid {
-		respond(w, 401, M{"error": "Неверный пароль"})
-		return
-	}
-	t := token()
-	s := Session{CSRF: token(), Expires: time.Now().Add(8 * time.Hour)}
-	a.authMu.Lock()
-	for k, v := range a.sessions {
-		if time.Now().After(v.Expires) {
-			delete(a.sessions, k)
-		}
-	}
-	if len(a.sessions) > 64 {
-		a.sessions = map[string]Session{}
-	}
-	a.sessions[t] = s
-	a.authMu.Unlock()
-	http.SetCookie(w, &http.Cookie{Name: "axvpn", Value: t, Path: "/", HttpOnly: true, Secure: a.secure, SameSite: http.SameSiteStrictMode, MaxAge: 28800})
-	respond(w, 200, M{"csrf": s.CSRF})
-}
+func (a *App) login(w http.ResponseWriter, r *http.Request) { a.loginImpl(w, r) }
 func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
@@ -162,6 +129,26 @@ func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		if origin != "" && origin != scheme+"://"+r.Host {
 			respond(w, 403, M{"error": "Недопустимый Origin"})
+			return
+		}
+	}
+
+	if r.URL.Path == "/api/healthz" {
+		a.mu.Lock()
+		boot := StartupStatus{Phase: "ready", Ready: a.store != nil}
+		if a.startup != nil {
+			boot = *a.startup
+		}
+		a.mu.Unlock()
+		respond(w, 200, M{"alive": true, "startup": boot, "version": appVersion})
+		return
+	}
+	if strings.HasPrefix(r.URL.Path, "/api/") {
+		a.mu.Lock()
+		missing := a.store == nil
+		a.mu.Unlock()
+		if missing {
+			respond(w, 503, M{"error": "Постоянное хранилище недоступно. Проверьте /data и перезапустите контейнер; настройки не сбрасывались"})
 			return
 		}
 	}
@@ -183,6 +170,23 @@ func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		respond(w, 401, M{"error": "Войдите в панель"})
 		return
 	}
+
+	if r.Method == "GET" && r.URL.Path == "/api/status" {
+		a.statusAPI(w, r, session)
+		return
+	}
+	if r.Method == "GET" && r.URL.Path == "/api/diagnostics" {
+		a.diagnosticsAPI(w)
+		return
+	}
+	if r.URL.Path == "/api/backup/export" || r.URL.Path == "/api/backup/restore" {
+		if r.Method != "POST" || r.Header.Get("X-CSRF-Token") != session.CSRF {
+			respond(w, 403, M{"error": "Нужен авторизованный POST"})
+			return
+		}
+		a.backupAPI(w, r)
+		return
+	}
 	if r.Method == "GET" && r.URL.Path == "/api/traffic" {
 		running, generation := a.engine.status()
 		down, up, ok := trafficCounters()
@@ -192,33 +196,16 @@ func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.Method == "GET" && r.URL.Path == "/api/state" {
 		a.mu.Lock()
 		sources := []Source{}
-		found := false
 		for _, s := range a.store.State.Sources {
 			v := s
 			v.Remote = s.URL != ""
 			v.URL = ""
 			v.Profiles = a.publicProfiles(s)
-			if a.store.State.Active != nil && findPublicProfile(v.Profiles, a.store.State.Active.ID) != nil {
-				found = true
-			}
 
 			sources = append(sources, v)
 		}
-		var active *Profile
-		if a.store.State.Active != nil {
-			v := *a.store.State.Active
-			v.Out = nil
-			v.Members = nil
-			for _, src := range sources {
-				if shown := findPublicProfile(src.Profiles, v.ID); shown != nil {
-					v.Name = shown.Name
-					v.Members = shown.Members
-				}
-			}
-			active = &v
-		}
-		alive := a.engine.running()
-		payload := M{"sources": sources, "active": active, "orphan": active != nil && !found, "running": alive, "busy": a.busy, "job": a.job, "csrf": session.CSRF, "gateway": "veth → TUN → выбранный выход", "tunnel": a.engine.Tunnel, "healthTarget": a.engine.healthURL, "failureMode": failureMode(a.store.State.FailureMode), "channel": a.channel, "actualExit": a.actualExit(), "checking": a.checking, "lastError": a.lastError, "storageWarning": a.store.Warning, "revision": a.revision}
+		payload := a.statusLocked(session)
+		payload["sources"] = sources
 		a.mu.Unlock()
 		respond(w, 200, payload)
 		return
@@ -240,29 +227,33 @@ func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		respond(w, 200, M{"ok": true})
 		return
 	}
+
 	if r.URL.Path == "/api/password" {
 		var in struct {
 			Current  string `json:"current"`
 			Password string `json:"password"`
 		}
-		if e := decode(w, r, &in); e != nil {
-			fail(w, e)
+		if err := decode(w, r, &in); err != nil {
+			fail(w, err)
 			return
 		}
-		a.mu.Lock()
-		defer a.mu.Unlock()
-		if !a.store.Password(in.Current) {
-			fail(w, errors.New("Текущий пароль неверен"))
+		err := a.commitState(func(s *State) error {
+			if !(&Store{State: *s}).Password(in.Current) {
+				return errors.New("Текущий пароль неверен")
+			}
+			return setStatePassword(s, in.Password)
+		})
+		if err != nil {
+			fail(w, err)
 			return
 		}
-		if e := a.store.ChangePassword(in.Password); e != nil {
-			fail(w, e)
-			return
-		}
-		c, _ := r.Cookie("axvpn")
+		cookie, _ := r.Cookie("axvpn")
 		a.authMu.Lock()
-		a.sessions = map[string]Session{c.Value: session}
+		a.sessions = map[string]Session{cookie.Value: session}
 		a.authMu.Unlock()
+		a.mu.Lock()
+		a.defaultPassword = in.Password == "admin"
+		a.mu.Unlock()
 		respond(w, 200, M{"ok": true})
 		return
 	}
@@ -299,12 +290,7 @@ func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		respond(w, 200, M{"ok": true})
 		return
 	}
-	var in struct {
-		ID   string `json:"id"`
-		Name string `json:"name"`
-		URL  string `json:"url"`
-		Text string `json:"text"`
-	}
+	var in MutationInput
 	if e := decode(w, r, &in); e != nil {
 		fail(w, e)
 		return
@@ -322,75 +308,32 @@ func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	a.busy = true
 	a.mu.Unlock()
 	queued := false
-	defer func() {
+	fw := &finishWriter{ResponseWriter: w, finish: func() {
 		if !queued {
 			a.mu.Lock()
 			a.busy = false
+			a.operation = OperationStatus{}
 			a.mu.Unlock()
 		}
-	}()
+	}}
+	w = fw
+	defer fw.once.Do(fw.finish)
+
 	switch r.URL.Path {
+
 	case "/api/import", "/api/refresh":
-		id := token()[:16]
-		name := safeName(in.Name)
-		rawURL := in.URL
-		text := []byte(in.Text)
-		index := -1
-		if r.URL.Path == "/api/refresh" {
-			a.mu.Lock()
-			for i, s := range a.store.State.Sources {
-				if s.ID == in.ID {
-					index = i
-					id = s.ID
-					name = s.Name
-					rawURL = s.URL
-				}
-			}
-			a.mu.Unlock()
-			if index < 0 || rawURL == "" {
-				fail(w, errors.New("У этой группы нет URL подписки"))
-				return
-			}
+		if strings.Contains(r.Header.Get("Prefer"), "respond-async") {
+			queued = true
 		}
-		if rawURL != "" {
-			fetch := a.fetch
-			if fetch == nil {
-				fetch = fetchSubscription
-			}
-			b, e := fetch(r.Context(), rawURL)
-			if e != nil {
-				fail(w, e)
-				return
-			}
-			text = b
-		}
-		ps, dups, e := parseProfiles(text, id)
-		if e != nil {
-			fail(w, e)
-			return
-		}
-		src := Source{ID: id, Name: name, URL: rawURL, Updated: time.Now().UTC().Format(time.RFC3339), Profiles: ps, Duplicates: dups}
-		a.mu.Lock()
-		defer a.mu.Unlock()
-		old := append([]Source{}, a.store.State.Sources...)
-		if index >= 0 {
-			a.store.State.Sources[index] = src
-		} else {
-			if len(old) >= 32 {
-				fail(w, errors.New("Лимит 32 подписки/группы"))
-				return
-			}
-			a.store.State.Sources = append(a.store.State.Sources, src)
-		}
-		if e = a.store.Save(); e != nil {
-			a.store.State.Sources = old
-			fail(w, errors.New("Не удалось сохранить подписку"))
-			return
-		}
-		delete(a.cache, id)
-		a.revision++
-		respond(w, 200, M{"ok": true, "count": len(ps), "duplicates": dups})
+		a.importRequest(w, r, in)
 	case "/api/select":
+		a.mu.Lock()
+		ready := a.controlReady()
+		a.mu.Unlock()
+		if !ready {
+			respond(w, 503, M{"error": "VPN не готов: проверьте сообщение запуска в панели"})
+			return
+		}
 		a.mu.Lock()
 		var p *Profile
 		if in.ID == "direct" {
@@ -417,31 +360,30 @@ func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		done := make(chan struct{})
 		a.operationDone = done
+		a.operation = OperationStatus{Phase: "queued", Started: time.Now().UTC().Format(time.RFC3339)}
 		a.lastError = ""
 		a.mu.Unlock()
 		// This handler's deferred busy reset is skipped for a queued switch.
 		queued = true
 		go a.selectProfile(*p, done)
 		respond(w, 202, M{"ok": true})
+
 	case "/api/delete":
-		a.mu.Lock()
-		defer a.mu.Unlock()
-		old := a.store.State.Sources
-		next := []Source{}
-		for _, s := range old {
-			if s.ID != in.ID {
-				next = append(next, s)
+		err := a.commitState(func(s *State) error {
+			next := []Source{}
+			for _, src := range s.Sources {
+				if src.ID != in.ID {
+					next = append(next, src)
+				}
 			}
-		}
-		a.store.State.Sources = next
-		if e := a.store.Save(); e != nil {
-			a.store.State.Sources = old
-			fail(w, errors.New("Не удалось сохранить"))
+			s.Sources = next
+			return nil
+		})
+		if err != nil {
+			fail(w, err)
 			return
 		}
 		respond(w, 200, M{"ok": true})
-		a.cache = nil
-		a.revision++
 	default:
 		w.WriteHeader(404)
 	}
@@ -482,88 +424,88 @@ func main() {
 		return
 	}
 	if len(os.Args) > 1 && os.Args[1] == "version" {
-		fmt.Println("AxVPN 0.3.2 / sing-box 1.14.8 / Xray 26.11.9")
+		fmt.Println("AxVPN " + appVersion + " / sing-box 1.14.8 / Xray 26.11.9")
 		return
 	}
 	dir := env("AXVPN_DATA", "/data")
-	var password string
-	if f := os.Getenv("AXVPN_PASSWORD_FILE"); f != "" {
-		b, e := os.ReadFile(f)
-		if e != nil {
-			log.Fatal("Не прочитан файл пароля")
-		}
-		password = strings.TrimSpace(string(b))
-	}
-	s, e := openStore(dir, os.Getenv("AXVPN_KEY_FILE"), password)
-	if e != nil {
-		log.Fatal(e)
-	}
-	engine := &Engine{Binary: env("AXVPN_CORE", "/bin/sing-box"), XrayBinary: env("AXVPN_XRAY", "/bin/xray"), Runtime: env("AXVPN_RUNTIME", "/run/axvpn"), Tunnel: platformTunnel(), healthURL: "https://www.gstatic.com/generate_204"}
-	if e = verifyRuntime(engine.Runtime); e != nil {
-		log.Fatal(e)
-	}
+	engine := &Engine{Binary: env("AXVPN_CORE", "/bin/sing-box"), XrayBinary: env("AXVPN_XRAY", "/bin/xray"), Runtime: env("AXVPN_RUNTIME", "/run/axvpn"), DataDir: dir, Tunnel: platformTunnel(), healthURL: env("AXVPN_HEALTH_PRIMARY", "https://www.gstatic.com/generate_204"), healthFallback: env("AXVPN_HEALTH_SECONDARY", "https://cp.cloudflare.com/generate_204")}
+	a := &App{engine: engine, sessions: map[string]Session{}, startup: &StartupStatus{Phase: "starting"}, secure: os.Getenv("AXVPN_TLS") == "1" && os.Getenv("AXVPN_DEV_HTTP") != "1"}
+	engine.phaseHook = a.phase
+	// Never leave an unguarded forwarding namespace alive while serving recovery UI.
 	if engine.Tunnel {
-		if e = prepareForwarding(); e != nil {
-			log.Fatal("TUN: не удалось установить защиту forwarding; контейнер остановлен без прямого выхода")
+		if err := quarantineForwarding(); err != nil {
+			log.Print("Не удалось закрыть forwarding; запуск остановлен для защиты выхода")
+			return
 		}
 	}
-	var initial *Running
-	var startErr error
-	if !s.RecoveryRequired {
-		initial, startErr = engine.launch(s.State.Active)
-	}
-	engine.setCurrent(initial, s.State.Active)
-	e = startErr
-	if e != nil {
-		log.Print("Ядро не запущено; данные сохранены, выход закрыт. Панель доступна для восстановления")
-	}
-	defer engine.Cleanup()
-	a := &App{store: s, engine: engine, sessions: map[string]Session{}, secure: os.Getenv("AXVPN_TLS") == "1" && os.Getenv("AXVPN_DEV_HTTP") != "1"}
-	if s.RecoveryRequired {
-		a.channel = ChannelStatus{State: "blocked", Error: "Восстановлена резервная версия настроек. Выберите выход вручную"}
-	}
-	monitorCtx, stopMonitor := context.WithCancel(context.Background())
-	a.ctx = monitorCtx
-	defer stopMonitor()
-	monitorDone := make(chan struct{})
-	go func() { defer close(monitorDone); a.monitor(monitorCtx) }()
-	defer func() {
-		stopMonitor()
-		a.cancelChecks()
-		a.mu.Lock()
-		done := a.operationDone
-		checks := a.checkDone
-		a.mu.Unlock()
-		if done != nil {
-			<-done
-		}
-		if checks != nil {
-			<-checks
-		}
-		<-monitorDone
-	}()
+	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer cancel()
+	a.ctx = ctx
 	addr := env("AXVPN_LISTEN", ":7070")
 	if os.Getenv("AXVPN_DEV_HTTP") == "1" {
 		addr = "127.0.0.1:8080"
 	}
-	server := &http.Server{Addr: addr, Handler: a, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 30 * time.Second, WriteTimeout: 90 * time.Second, IdleTimeout: 45 * time.Second, MaxHeaderBytes: 16384, ErrorLog: log.New(io.Discard, "", 0)}
-	ch := make(chan os.Signal, 1)
-	signal.Notify(ch, os.Interrupt, syscall.SIGTERM)
-	go func() {
-		<-ch
-		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-		defer cancel()
-		server.Shutdown(ctx)
-	}()
-	log.Print("AxVPN: панель запущена; секреты и адреса подписок не журналируются")
+	listener, err := net.Listen("tcp", addr)
+	if err != nil {
+		log.Print("Не удалось открыть порт панели; проверьте конфликт порта и интерфейс")
+		return
+	}
+	server := &http.Server{Handler: a, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 30 * time.Second, WriteTimeout: 90 * time.Second, IdleTimeout: 45 * time.Second, MaxHeaderBytes: 16384, ErrorLog: log.New(io.Discard, "", 0)}
 	if a.secure {
-		if e = ensureTLS(dir); e == nil {
-			e = server.ListenAndServeTLS(filepath.Join(dir, "panel.crt"), filepath.Join(dir, "panel.key"))
+		server.TLSConfig = &tls.Config{MinVersion: tls.VersionTLS12}
+		cert, err := panelCertificate(dir)
+		if err != nil {
+			listener.Close()
+			log.Print("Не удалось подготовить TLS панели")
+			return
 		}
+		server.TLSConfig.Certificates = []tls.Certificate{cert}
+	}
+	workers := make(chan struct{})
+	go func() {
+		defer close(workers)
+		a.initialize(ctx)
+		if ctx.Err() == nil {
+			a.monitor(ctx)
+		}
+	}()
+	go func() {
+		<-ctx.Done()
+		stop, done := context.WithTimeout(context.Background(), 3*time.Second)
+		defer done()
+		server.Shutdown(stop)
+	}()
+	log.Print("AxVPN: панель запущена; подготовка VPN выполняется отдельно")
+	if a.secure {
+		err = server.ServeTLS(listener, "", "")
 	} else {
-		e = server.ListenAndServe()
+		err = server.Serve(listener)
 	}
-	if e != nil && e != http.ErrServerClosed {
-		log.Print("Панель остановлена из-за ошибки запуска")
+	cancel()
+	a.cancelChecks()
+	a.mu.Lock()
+	if a.monitorCancel != nil {
+		a.monitorCancel()
 	}
+	a.mu.Unlock()
+	select {
+	case <-workers:
+	case <-time.After(5 * time.Second):
+	}
+	engine.Cleanup()
+	if err != nil && err != http.ErrServerClosed {
+		log.Print("Ошибка HTTP панели")
+	}
+}
+
+func readBootstrapPassword() (string, error) {
+	f := os.Getenv("AXVPN_PASSWORD_FILE")
+	if f == "" {
+		return "", nil
+	}
+	b, err := readLimitedFile(f, 4096)
+	if err != nil {
+		return "", err
+	}
+	return strings.TrimSpace(string(b)), nil
 }

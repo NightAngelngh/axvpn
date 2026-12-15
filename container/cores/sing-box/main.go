@@ -22,6 +22,7 @@ import (
 	"github.com/sagernet/sing-box/protocol/direct"
 	"github.com/sagernet/sing-box/protocol/http"
 	"github.com/sagernet/sing-box/protocol/hysteria2"
+	"github.com/sagernet/sing-box/protocol/mixed"
 	"github.com/sagernet/sing-box/protocol/shadowsocks"
 	"github.com/sagernet/sing-box/protocol/socks"
 	"github.com/sagernet/sing-box/protocol/trojan"
@@ -51,11 +52,8 @@ func main() {
 	ir, or := inbound.NewRegistry(), outbound.NewRegistry()
 	tun.RegisterInbound(ir)
 	http.RegisterInbound(ir)
-	socks.RegisterInbound(ir)
-	direct.RegisterInbound(ir)
-	hysteria2.RegisterInbound(ir)
-	shadowsocks.RegisterInbound(ir)
-	vless.RegisterInbound(ir)
+	mixed.RegisterInbound(ir)
+	registerFixtureInbounds(ir)
 	direct.RegisterOutbound(or)
 	block.RegisterOutbound(or)
 	socks.RegisterOutbound(or)
